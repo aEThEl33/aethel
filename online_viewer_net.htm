@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>aEThEl | Visual Synthesis</title>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@100..900&family=JetBrains+Mono:wght@100..800&display=swap" rel="stylesheet">
+
+    <!-- Laylo SDK -->
+    <script src="https://embed.laylo.com/laylo-sdk.js"></script>
+
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for JSX -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        cyan: {
+                            50: '#ecfeff',
+                            100: '#cffafe',
+                            200: '#a5f3fc',
+                            300: '#67e8f9',
+                            400: '#22d3ee',
+                            500: '#06b6d4',
+                            600: '#0891b2',
+                            700: '#0e7490',
+                            800: '#155e75',
+                            900: '#164e63',
+                            950: '#083344',
+                        }
+                    },
+                    animation: {
+                        'pulse-fast': 'pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #020406;
+            color: #ecfeff;
+            cursor: none; /* Hide default cursor for custom one */
+        }
+        
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #020406; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #155e75; 
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #22d3ee; 
+        }
+
+        .animate-fade-in-up { 
+            animation: fadeInUp 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; 
+        }
+        
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .instagram-grid {
+            display: grid; 
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2px;
+        }
+        @media (max-width: 768px) {
+            .instagram-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useRef } = React;
+
+        // --- Icon Components (SVG Maps) ---
+        const Icons = {
+            Menu: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="4" x2="20" y1="12" y2="12"/><line x1="4" x2="20" y1="6" y2="6"/><line x1="4" x2="20" y1="18" y2="18"/></svg>,
+            X: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M18 6 6 18"/><path d="m6 6 18 18"/></svg>,
+            Sparkles: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L12 3Z"/><path d="M5 3v4"/><path d="M9 3v4"/><path d="M3 5h4"/><path d="M3 9h4"/></svg>,
+            BrainCircuit: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M12 5a3 3 0 1 0-5.997.125 4 4 0 0 0-2.526 5.77 4 4 0 0 0 .556 6.588A4 4 0 1 0 12 18Z"/><path d="M9 13a4.5 4.5 0 0 0 3-4"/><path d="M6.003 5.125A3 3 0 0 1 19.5 13"/><path d="M12 18a4 4 0 0 0 4-3.464"/><path d="M20 10.082a5 5 0 0 0-7-3.354"/><path d="M14.341 19a4 4 0 0 0 4.159-4.5"/><path d="M12 5v2"/><path d="m8 8-1 1"/><path d="m16 8 1 1"/><path d="m20 15-1 1"/><path d="m4 15 1 1"/><path d="m12 18-1 1"/></svg>,
+            Loader2: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M21 12a9 9 0 1 1-6.219-8.56"/></svg>,
+            Eye: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>,
+            ChevronLeft: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m15 18-6-6 6-6"/></svg>,
+            ChevronRight: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="m9 18 6-6-6-6"/></svg>,
+            Instagram: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect width="20" height="20" x="2" y="2" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" x2="17.51" y1="6.5" y2="6.5"/></svg>,
+            Mail: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><rect width="20" height="16" x="2" y="4" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>,
+            Send: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>,
+            Radio: (props) => <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" {...props}><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9"/><path d="M7.8 16.2c-2.3-2.3-2.3-6.1 0-8.5"/><circle cx="12" cy="12" r="2"/><path d="M16.2 7.8c2.3 2.3 2.3 6.1 0 8.5"/><path d="M19.1 4.9C23 8.8 23 15.2 19.1 19.1"/></svg>
+        };
+
+        // --- Gallery Images ---
+        const IMAGES = [
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/601488150_903584416181466_2251488017159972959_n.jpg?_nc_cat=102&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=Ujx_T2hkKSgQ7kNvwGyPAsM&_nc_oc=Adk-thexbO1Fuwet7yji4OVGFOTq90nLZ1nNbXnJ9mscGinf1haLAFcZeHbUB7MrO4o&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=CrjRvO9Bf-RDDfksurh9Nw&oh=00_AfoUmkaHDhUXkLkQN1qW_ai3jmwH1pB63IEfugjk5eJlCg&oe=695CB3D0",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/604717100_903584439514797_7006049287081452591_n.jpg?_nc_cat=104&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=2-w7r3hLTboQ7kNvwE7Qqwo&_nc_oc=AdmvqKNmK_ZNNSQkFZyOWOyDmczyamWUlExCmCeqU9TagFs2YtOjzYsN2I7oSwoVzQA&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=GVg5d1soSMckA1yMlUNJ9g&oh=00_Afq7OtgANt7H-OEwZkM4k5FJecLaUcA27NaUJ3JWSEVVaA&oe=695CB2F8",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/601973121_903584429514798_6120147510847934414_n.jpg?_nc_cat=103&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=eTpYPHGuelcQ7kNvwH5hdxU&_nc_oc=Adl9sPRngwSeRg__WwizHnV3eqf92PTmOfGdXUF-Z89kTBP4pB1x8JFxcO2JXSser3w&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=dB7YWMS4d7kuIfuXJ3cLRA&oh=00_AfoLFIiQ-xeqQuUicuDjGKkI0xj5XkeFG2vjxunW7KNdBw&oe=695CB25E",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/605024625_903584419514799_6422565438080542727_n.jpg?_nc_cat=108&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=fQtLQM8AIW0Q7kNvwEoYvpg&_nc_oc=AdmpOF0nix7ElHE9XsfFVjd4aWtT_DBhhdPRP0Usy6gjNZlk6snJv0-Z7qL60fOuQcY&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=ECh1AFY9bacNjOSUFuybEg&oh=00_Afrd-mSrITYo1fNiWlyjjEMj6MUfEbJjAuzzOJ6giv6ryw&oe=695CAEAD",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/601814419_902040853002489_6725305910564626825_n.jpg?_nc_cat=103&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=OIhLSG32FmsQ7kNvwEJhLNw&_nc_oc=Adk6A9PwcAzXmrAwEzw6f_HKIUbpQayWrtMbvKGvrV0Boq4fH322YbUXqKd-BTzuIok&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=uhi2LmMHWKNIQDM9bb84LQ&oh=00_Afrpmq3H1p26npKv-7sP_9WS7YbeCtT11xSrO26k1fm2uw&oe=695CA697",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/603753920_902039679669273_5598127860326719436_n.jpg?_nc_cat=111&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=2A31R1hC1oMQ7kNvwFFpcWc&_nc_oc=AdmiY0FXfSzbXuNMb1c56d3VIyKJjbr39hYjWYT11p9sMS1WlyITXO0OBuTrjPFU1Wk&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=sGX-DKHLnmoYXufbTR5CBg&oh=00_Afr0TjCmU63b5UHc4Cb5N-VlKExPFrq1Wn08n1YZ9k_6UA&oe=695CA8A8",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/603941537_902038149669426_2955512916215646541_n.jpg?_nc_cat=107&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=hAD3aH3HjTMQ7kNvwHaTbYo&_nc_oc=AdnZ1BoVwLjb-n2Xp4g-yG7KEwTqC7F17kMqscDWHqrjqBnvEBC1nFNmSDsFwGyHiaU&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=JLRDf7jaNwFQrogVsmWU1w&oh=00_AfrvnsGlQqTQEs9JtZOPa_-rFhdGhBWqCuUzlgeuSE_vRA&oe=695CAB2C",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/601379153_894167670456474_3472746573157109989_n.jpg?stp=dst-jpg_p640x640_tt6&_nc_cat=109&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=pEWDoXlN0DgQ7kNvwFkhbq2&_nc_oc=AdmnZEkJP3Xh0doaisfeAZy_6to9DD5pevsIKvnKVoYRBXishv6zjn231WYEXYJTDY4&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=l0I-ZqAnFIQgjKesV-Y0kQ&oh=00_Afpisl6LVimAw0Wv9IOFn_PssR5rr4uFO_A2L9coOj_yIw&oe=695C9087",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/598105289_894167663789808_2342559424868753548_n.jpg?stp=dst-jpg_p640x640_tt6&_nc_cat=100&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=K4GAldTWP18Q7kNvwFGaBuu&_nc_oc=AdmWuhJcRvHBJooJNRsqmzr8iriIQZs6hBHRjZk6o-4xgGsH67maJ6fpn0daki_pSnI&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=l0I-ZqAnFIQgjKesV-Y0kQ&oh=00_Afqib_tWTktI9A_NtQ5o3QCJrHMRGhZPNe4Qvlc3xFmbpA&oe=695CA76E",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/598241719_894167673789807_6381678952844842072_n.jpg?stp=dst-jpg_p640x640_tt6&_nc_cat=103&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=ZyJe8y4o_CgQ7kNvwHlzxS_&_nc_oc=AdlhbcHNYyLA2g6_IxahkzqKxdedPNPxMNypNFDDOkSgn3W9jFSFmTmpuBLJbYzuvFE&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=l0I-ZqAnFIQgjKesV-Y0kQ&oh=00_Afpy3l5ISPmplnGECP4N2c3VOl8EOeXEW-GuP9boiqzL5Q&oe=695C9FA2",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/600319429_894163353790239_1834204405445669068_n.jpg?stp=dst-jpg_p640x640_tt6&_nc_cat=103&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=FsUhtWGkgDEQ7kNvwHVXFC8&_nc_oc=AdnZ3QJ9uTXmtskVy3WzKTyVOezt-_xGIatuuC-LWFKnwDvJPwxF5MBGwD8B36cfbY8&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=l0I-ZqAnFIQgjKesV-Y0kQ&oh=00_AfqR-YiVYbnB2-AvfxHB_TzRCcJbhLCBjzulIRNM4YuTag&oe=695CAF9A",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/601807267_894161210457120_5327981065293154211_n.jpg?stp=dst-jpg_p640x640_tt6&_nc_cat=111&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=kRoRgn7OiWwQ7kNvwF7dPMC&_nc_oc=AdkzIl2eTczhSAWNBAKfsXWN7x2K0G10LACL01ocDqlw2HSkAdXCJRIHJ7Jp_dkdSnQ&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=l0I-ZqAnFIQgjKesV-Y0kQ&oh=00_AfowXEY9V8uMK2JPFfUxLdGjvGLFka8AioHopecTfDyaQg&oe=695C924B",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/599542759_894149587124949_4266896874253105589_n.jpg?stp=dst-jpg_p640x640_tt6&_nc_cat=102&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=H9MOVCRXjgYQ7kNvwGv-iCu&_nc_oc=Adk3IsJsSx2RxpQ0ajOilzY1HpkMFJjmHycT5xxWAWzgAGwIoAvOhcl9EsBxULBWy94&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=l0I-ZqAnFIQgjKesV-Y0kQ&oh=00_AfrsaEk9vL3XsB1QXpKH4kYJ44B5TIUiMqGQzgH3OSGYfw&oe=695C7D60",
+            "https://scontent.fqsa1-1.fna.fbcdn.net/v/t39.30808-6/600256597_894149577124950_5797126788732231882_n.jpg?stp=dst-jpg_p640x640_tt6&_nc_cat=100&ccb=1-7&_nc_sid=e1afaa&_nc_ohc=hO_IT1m_3yoQ7kNvwH9Xo3R&_nc_oc=AdnFCiqiAHN9ds43Y6XYsafFwX4jaAtH3HxvrM0yBE17w9TRYVioiU8IpaLBQXZF94c&_nc_zt=23&_nc_ht=scontent.fqsa1-1.fna&_nc_gid=l0I-ZqAnFIQgjKesV-Y0kQ&oh=00_AfrwwvZb4CedyZd3XyU36MJlh34eibKNQNKth5pMbBsi2Q&oe=695C9786"
+        ];
+
+        const MOCK_LORE = [
+            "Analysis complete. Subject appears to be a remnant of the Old World architecture, repurposed for server cooling. High radiation detected.",
+            "Visual decryption: This entity was last seen in the records of the 2049 Uprising. Current status: UNKNOWN.",
+            "Scanning... The geometry suggests non-human origin. The light spectrum indicates trapped souls within the data stream.",
+            "Historical record found: This location was once a thriving marketplace, now submerged in the digital void. Only the echoes remain.",
+            "Warning: Cognitive Hazard. The patterns in this image are designed to induce synthetic dreams in biological observers."
+        ];
+
+        // --- Components ---
+
+        const CustomCursor = () => {
+            const [position, setPosition] = useState({ x: 0, y: 0 });
+            const [isPointer, setIsPointer] = useState(false);
+
+            useEffect(() => {
+                const onMouseMove = (e) => {
+                    setPosition({ x: e.clientX, y: e.clientY });
+                    const target = e.target;
+                    setIsPointer(window.getComputedStyle(target).cursor === 'pointer');
+                };
+                window.addEventListener('mousemove', onMouseMove);
+                return () => window.removeEventListener('mousemove', onMouseMove);
+            }, []);
+
+            return (
+                <div 
+                    className="fixed top-0 left-0 pointer-events-none z-[9999] mix-blend-difference hidden md:block"
+                    style={{ transform: `translate(${position.x}px, ${position.y}px)` }}
+                >
+                    <div className={`relative -translate-x-1/2 -translate-y-1/2 transition-all duration-300 ease-out ${isPointer ? 'scale-150' : 'scale-100'}`}>
+                        <div className="w-8 h-8 rounded-full border border-cyan-400 opacity-80" />
+                        <div className="absolute top-1/2 left-1/2 w-1 h-1 bg-cyan-200 rounded-full -translate-x-1/2 -translate-y-1/2 shadow-[0_0_10px_#22d3ee]" />
+                    </div>
+                </div>
+            );
+        };
+
+        const TechCorners = () => (
+            <>
+                <div className="absolute top-0 left-0 w-2 h-2 border-l border-t border-cyan-500/50" />
+                <div className="absolute top-0 right-0 w-2 h-2 border-r border-t border-cyan-500/50" />
+                <div className="absolute bottom-0 left-0 w-2 h-2 border-l border-b border-cyan-500/50" />
+                <div className="absolute bottom-0 right-0 w-2 h-2 border-r border-b border-cyan-500/50" />
+            </>
+        );
+
+        // --- Main App ---
+        const App = () => {
+            const [scrollY, setScrollY] = useState(0);
+            const [isMenuOpen, setIsMenuOpen] = useState(false);
+            const [lightboxIndex, setLightboxIndex] = useState(null);
+            
+            // Simulation State (Lore only)
+            const [loreEntry, setLoreEntry] = useState(null);
+            const [isLoreLoading, setIsLoreLoading] = useState(false);
+
+            useEffect(() => {
+                const handleScroll = () => setScrollY(window.scrollY);
+                window.addEventListener('scroll', handleScroll);
+                return () => window.removeEventListener('scroll', handleScroll);
+            }, []);
+
+            // Simulated Feature: AI Visual Lore (Vision API)
+            const interpretLore = () => {
+                setIsLoreLoading(true);
+                setLoreEntry(null);
+                
+                // Simulate API delay
+                setTimeout(() => {
+                    const randomLore = MOCK_LORE[Math.floor(Math.random() * MOCK_LORE.length)];
+                    setLoreEntry(randomLore);
+                    setIsLoreLoading(false);
+                }, 1800);
+            };
+
+            const openLightbox = (index) => {
+                setLightboxIndex(index);
+                document.body.style.overflow = 'hidden';
+            };
+
+            const closeLightbox = () => {
+                setLightboxIndex(null);
+                setLoreEntry(null);
+                document.body.style.overflow = 'auto';
+            };
+
+            return (
+                <div className="min-h-screen relative overflow-x-hidden">
+                    <CustomCursor />
+                    
+                    {/* Background Atmosphere */}
+                    <div className="fixed inset-0 z-0 pointer-events-none">
+                        <div className="absolute inset-0 bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-[#081b26] via-[#020406] to-black opacity-90" />
+                        <div className="absolute inset-0 opacity-15 bg-[url('https://grainy-gradients.vercel.app/noise.svg')] mix-blend-overlay" />
+                        <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] z-[1] bg-[length:100%_2px,3px_100%] pointer-events-none" />
+                    </div>
+
+                    {/* Nav */}
+                    <nav className={`fixed top-0 w-full z-50 transition-all duration-500 ${scrollY > 50 ? 'bg-black/80 backdrop-blur-xl border-b border-cyan-900/20 py-3' : 'bg-transparent py-6'}`}>
+                        <div className="max-w-7xl mx-auto px-6 flex justify-between items-center">
+                            <div className="text-2xl font-black tracking-[0.2em] text-cyan-50 uppercase cursor-pointer">aEThEl</div>
+                            <div className="hidden md:flex items-center space-x-12 text-xs font-bold tracking-[0.2em] uppercase text-cyan-200/50">
+                                {['Archives', 'Feed', 'Subscribe', 'Contact'].map((item) => (
+                                    <a key={item} href={`#${item.toLowerCase().replace(' ', '-')}`} className="hover:text-cyan-400 transition-colors">{item}</a>
+                                ))}
+                            </div>
+                            <button onClick={() => setIsMenuOpen(!isMenuOpen)} className="md:hidden text-cyan-100"><Icons.Menu /></button>
+                        </div>
+                    </nav>
+
+                    {/* Hero */}
+                    <section className="relative min-h-[80vh] flex flex-col justify-center items-center text-center px-4 z-10">
+                        <div className="max-w-5xl animate-fade-in-up">
+                            <div className="mb-4 flex justify-center items-center gap-4 text-cyan-500/60 text-[10px] tracking-[0.5em] font-mono uppercase">
+                                <span className="w-2 h-2 bg-cyan-500 rounded-full animate-pulse"></span>
+                                NEURAL NETWORK ACTIVE
+                            </div>
+                            <h1 className="text-[12vw] md:text-[10rem] font-black leading-[0.85] tracking-tighter text-transparent bg-clip-text bg-gradient-to-b from-white via-cyan-100 to-cyan-900 mix-blend-overlay mb-8">
+                                aEThEl
+                            </h1>
+                            <p className="text-sm md:text-lg font-light tracking-[0.5em] text-cyan-100/70 uppercase">
+                                Visual Synthesis // AI Signal Decryption
+                            </p>
+                        </div>
+                    </section>
+
+                    {/* Archives Section */}
+                    <section id="archives" className="relative py-40 z-10 border-t border-cyan-900/10">
+                        <div className="max-w-7xl mx-auto px-6 mb-16">
+                            <h2 className="text-4xl md:text-5xl font-black uppercase tracking-tight text-white mb-2">Visual Archives</h2>
+                            <p className="text-cyan-400/60 font-mono text-xs tracking-widest uppercase mt-4 mb-2">
+                                // VISUAL PORTFOLIO DATABASE
+                            </p>
+                            <p className="text-cyan-400/40 text-[10px] font-mono tracking-wider uppercase">
+                                Click to decode hidden lore using ✨ Neural Vision
+                            </p>
+                        </div>
+
+                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 px-6">
+                            {IMAGES.map((img, index) => (
+                                <div 
+                                    key={index} 
+                                    className="group relative aspect-[4/5] cursor-none border border-white/5 hover:border-cyan-500/50 transition-all duration-500 overflow-hidden"
+                                    onClick={() => openLightbox(index)}
+                                >
+                                    <img src={img} className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110 grayscale group-hover:grayscale-0" alt="Archive" />
+                                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity" />
+                                    <div className="absolute bottom-4 left-4 flex gap-2">
+                                        <button className="bg-cyan-500 text-black p-2 rounded-full"><Icons.Eye size={16} /></button>
+                                        <span className="text-[10px] font-mono self-center">FILE_{index}</span>
+                                    </div>
+                                </div>
+                            ))}
+                        </div>
+                    </section>
+
+                    {/* Neural Feed (Simulated Instagram Iframe) */}
+                    <section id="feed" className="relative py-32 z-10 bg-black/50 border-y border-white/5">
+                        <div className="max-w-3xl mx-auto px-6">
+                             <div className="flex flex-col mb-8">
+                                <div className="flex items-center justify-between">
+                                    <h2 className="text-3xl font-black uppercase tracking-tight flex items-center gap-2">
+                                        <Icons.Instagram className="text-cyan-400" /> Neural Feed
+                                    </h2>
+                                    <button className="text-[10px] border border-cyan-500/50 text-cyan-400 px-4 py-2 uppercase tracking-widest hover:bg-cyan-500 hover:text-black transition-all">
+                                        Open Link
+                                    </button>
+                                </div>
+                                <p className="text-cyan-400/60 font-mono text-xs mt-2 uppercase tracking-wider">
+                                    // LIVE DATA STREAM: INSTAGRAM
+                                </p>
+                             </div>
+
+                             <div className="bg-[#000] border border-white/10 p-4 relative">
+                                <TechCorners />
+                                {/* Header of fake feed */}
+                                <div className="flex items-center gap-4 mb-4 pb-4 border-b border-white/10">
+                                    <div className="w-12 h-12 rounded-full bg-cyan-900 border border-cyan-500/50 flex items-center justify-center">
+                                        <span className="font-bold text-xs">AE</span>
+                                    </div>
+                                    <div>
+                                        <div className="text-sm font-bold">aEThEl_official</div>
+                                        <div className="text-[10px] text-gray-500">Visual Artist • AI Synthesis</div>
+                                    </div>
+                                    <div className="ml-auto">
+                                        <button className="bg-cyan-600 text-white text-xs px-4 py-1 font-bold rounded">Follow</button>
+                                    </div>
+                                </div>
+                                
+                                {/* Simulated Grid */}
+                                <div className="instagram-grid">
+                                    {IMAGES.slice(0, 9).map((img, i) => (
+                                        <div key={i} className="aspect-square relative group overflow-hidden bg-gray-900">
+                                            <img src={img} className="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition-opacity" alt="Feed" />
+                                        </div>
+                                    ))}
+                                </div>
+                             </div>
+                        </div>
+                    </section>
+
+                    {/* Laylo Newsletter Subscription (Specific Embed) */}
+                    <section id="subscribe" className="relative py-32 z-10 border-t border-cyan-900/10">
+                       <div className="max-w-4xl mx-auto px-6">
+                          <h2 className="text-3xl font-black uppercase tracking-tight mb-2 text-center text-white flex items-center justify-center gap-3">
+                             <Icons.Radio className="text-cyan-400" /> Neural Uplink
+                          </h2>
+                          <p className="text-cyan-400/60 font-mono text-xs tracking-widest uppercase mt-4 mb-8 text-center max-w-lg mx-auto">
+                            [ NEWSLETTER PROTOCOL ]<br/>
+                            Subscribe for early access to tickets, exclusive merch drops, and new visual releases.
+                          </p>
+                          <div className="w-full flex justify-center py-10 relative">
+                             <TechCorners />
+                             <iframe 
+                                id="laylo-drop-60kzb"
+                                frameBorder="0"
+                                scrolling="no"
+                                allow="web-share"
+                                allowTransparency="true"
+                                style={{ width: '1px', minWidth: '100%', maxWidth: '1000px', height: '100%' }}
+                                src="https://embed.laylo.com?dropId=60kzb&color=00FFC8&minimal=false&theme=light"
+                             ></iframe>
+                          </div>
+                       </div>
+                    </section>
+
+                    {/* Simplified Contact Section (Mailto) */}
+                    <section id="contact" className="relative py-40 z-10 bg-[#020406]">
+                        <div className="max-w-4xl mx-auto px-6 relative">
+                            {/* Decorative Tech Borders */}
+                            <div className="absolute top-0 left-0 w-32 h-32 border-l-2 border-t-2 border-cyan-500/30 -translate-x-4 -translate-y-4"></div>
+                            <div className="absolute bottom-0 right-0 w-32 h-32 border-r-2 border-b-2 border-cyan-500/30 translate-x-4 translate-y-4"></div>
+
+                            <div className="bg-white/5 border border-white/10 p-12 md:p-16 text-center relative overflow-hidden group">
+                                <div className="absolute inset-0 bg-cyan-500/5 opacity-0 group-hover:opacity-100 transition-opacity duration-700"></div>
+                                <TechCorners />
+                                
+                                <h2 className="text-4xl md:text-6xl font-black uppercase tracking-tighter text-white mb-6 relative z-10">
+                                    Initialize<br/>Contact
+                                </h2>
+                                
+                                <p className="text-sm text-cyan-400/60 font-mono leading-relaxed max-w-lg mx-auto mb-12 relative z-10">
+                                    Open frequencies for collaboration, synthesis inquiries, or signal feedback. 
+                                    <br/>The network is listening.
+                                </p>
+
+                                <div className="relative z-10">
+                                    <a 
+                                        href="mailto:rocfrigola@gmail.com"
+                                        className="inline-flex items-center gap-4 px-8 py-5 bg-cyan-500 text-black font-black uppercase tracking-[0.2em] text-sm hover:bg-cyan-400 hover:scale-105 transition-all duration-300"
+                                    >
+                                        <Icons.Send size={18} /> Initiate Transmission
+                                    </a>
+                                    
+                                    <div className="mt-8">
+                                        <a href="mailto:rocfrigola@gmail.com" className="text-xs font-mono text-cyan-500/50 hover:text-cyan-400 transition-colors uppercase tracking-widest border-b border-cyan-500/20 pb-1">
+                                            rocfrigola@gmail.com
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+
+                    {/* Lightbox with ✨ Simulated Lore */}
+                    {lightboxIndex !== null && (
+                        <div className="fixed inset-0 z-[1000] bg-black/98 backdrop-blur-3xl flex flex-col items-center justify-center p-4" onClick={closeLightbox}>
+                            <div className="absolute top-8 right-8 cursor-pointer text-cyan-400 hover:text-white transition-colors" onClick={closeLightbox}>
+                                <Icons.X size={32} />
+                            </div>
+                            
+                            <div className="max-w-5xl w-full grid lg:grid-cols-2 gap-12 items-center" onClick={e => e.stopPropagation()}>
+                                <div className="relative border border-cyan-500/30 overflow-hidden">
+                                    <TechCorners />
+                                    <img src={IMAGES[lightboxIndex]} className="w-full max-h-[70vh] object-contain" alt="Current" />
+                                </div>
+
+                                <div className="space-y-8">
+                                    <div className="inline-flex items-center gap-2 px-3 py-1 bg-cyan-950 border border-cyan-500/20 text-[10px] text-cyan-400 font-mono tracking-widest uppercase">
+                                        <Icons.BrainCircuit size={14} /> Neural Interpreter
+                                    </div>
+
+                                    <h3 className="text-4xl font-black uppercase tracking-tighter">Archive Metadata</h3>
+                                    
+                                    <div className="bg-white/5 p-6 border border-white/10 relative min-h-[200px] flex items-center justify-center">
+                                        <TechCorners />
+                                        {isLoreLoading ? (
+                                            <div className="flex flex-col items-center gap-4 py-8">
+                                                <Icons.Loader2 className="animate-spin text-cyan-500" size={32} />
+                                                <span className="text-xs font-mono uppercase text-cyan-500 animate-pulse">Scanning Image Patterns...</span>
+                                            </div>
+                                        ) : loreEntry ? (
+                                            <div className="animate-fade-in-up w-full">
+                                                <p className="text-cyan-100/80 leading-relaxed font-light italic mb-4">"{loreEntry}"</p>
+                                                <div className="h-[1px] bg-cyan-500/20 w-full mb-4" />
+                                                <div className="text-[10px] font-mono text-cyan-500">DECRYPT_SUCCESS // LORE_FRAGMENT_CAPTURED</div>
+                                            </div>
+                                        ) : (
+                                            <div className="text-center py-8">
+                                                <p className="text-sm opacity-40 mb-6 font-mono uppercase tracking-widest">Signal Encrypted. Neural uplink required.</p>
+                                                <button 
+                                                    onClick={interpretLore}
+                                                    className="px-6 py-3 border border-cyan-500/50 text-cyan-400 text-xs font-bold uppercase tracking-widest hover:bg-cyan-500/10 transition-all flex items-center gap-3 mx-auto disabled:opacity-50"
+                                                >
+                                                    <Icons.Sparkles size={14} /> Decode Visual Lore ✨
+                                                </button>
+                                            </div>
+                                        )}
+                                    </div>
+
+                                    <div className="flex gap-4">
+                                        <button onClick={() => { setLoreEntry(null); setLightboxIndex((prev) => (prev - 1 + IMAGES.length) % IMAGES.length); }} className="p-4 border border-white/10 hover:border-cyan-400 text-cyan-400 transition-all"><Icons.ChevronLeft /></button>
+                                        <button onClick={() => { setLoreEntry(null); setLightboxIndex((prev) => (prev + 1) % IMAGES.length); }} className="p-4 border border-white/10 hover:border-cyan-400 text-cyan-400 transition-all"><Icons.ChevronRight /></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    )}
+
+                    {/* Footer */}
+                    <footer className="relative py-12 z-10 border-t border-white/5 bg-black">
+                        <div className="max-w-7xl mx-auto px-6 text-center">
+                            <p className="text-[10px] font-bold tracking-[0.5em] text-white/20 uppercase">Channeling the Void // 2026</p>
+                        </div>
+                    </footer>
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
